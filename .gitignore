@@ -17,5 +17,5 @@ result
 # OS specific
 .DS_Store
 
-# Generated API code
-/shortcut_api/
+# Environment
+.env
