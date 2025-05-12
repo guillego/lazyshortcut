@@ -188,8 +188,10 @@ impl ShortcutClient {
 
     /// Get all members
     pub async fn list_members(&self) -> Result<Vec<models::Member>, ClientError> {
+        // Using an empty params object since the API doesn't seem to need the org parameter
+        // and trying to use it causes errors
         let params = default_api::ListMembersParams {
-            org_public_id: self.organization.clone(),
+            org_public_id: None, // Don't pass organization parameter
         };
 
         match default_api::list_members(&self.configuration, params).await {
