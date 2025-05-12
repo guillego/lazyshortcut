@@ -38,8 +38,9 @@ pub struct Profile {
     /// The unique identifier of the profile.
     #[serde(rename = "id")]
     pub id: uuid::Uuid,
-    #[serde(rename = "display_icon")]
-    pub display_icon: Box<models::Icon>,
+    /// The display icon for the profile
+    #[serde(rename = "display_icon", default, deserialize_with = "Option::deserialize")]
+    pub display_icon: Option<Box<models::Icon>>,
     /// A boolean indicating whether this profile is an owner at their associated organization.
     #[serde(rename = "is_owner")]
     pub is_owner: bool,
@@ -50,7 +51,7 @@ pub struct Profile {
 
 impl Profile {
     /// A group of Member profile details.
-    pub fn new(entity_type: String, deactivated: bool, mention_name: String, name: Option<String>, gravatar_hash: Option<String>, id: uuid::Uuid, display_icon: models::Icon, is_owner: bool, email_address: Option<String>) -> Profile {
+    pub fn new(entity_type: String, deactivated: bool, mention_name: String, name: Option<String>, gravatar_hash: Option<String>, id: uuid::Uuid, display_icon: Option<models::Icon>, is_owner: bool, email_address: Option<String>) -> Profile {
         Profile {
             entity_type,
             deactivated,
@@ -60,7 +61,7 @@ impl Profile {
             is_agent: None,
             gravatar_hash,
             id,
-            display_icon: Box::new(display_icon),
+            display_icon: display_icon.map(Box::new),
             is_owner,
             email_address,
         }
