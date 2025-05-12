@@ -30,19 +30,19 @@ pub struct Epic {
     #[serde(rename = "entity_type")]
     pub entity_type: String,
     /// An array of Labels attached to the Epic.
-    #[serde(rename = "labels")]
+    #[serde(rename = "labels", default, deserialize_with = "deserialize_null_vector")]
     pub labels: Vec<models::LabelSlim>,
     /// `Deprecated:` use `member_mention_ids`.
-    #[serde(rename = "mention_ids")]
+    #[serde(rename = "mention_ids", default, deserialize_with = "deserialize_null_vector")]
     pub mention_ids: Vec<uuid::Uuid>,
     /// An array of Member IDs that have been mentioned in the Epic description.
-    #[serde(rename = "member_mention_ids")]
+    #[serde(rename = "member_mention_ids", default, deserialize_with = "deserialize_null_vector")]
     pub member_mention_ids: Vec<uuid::Uuid>,
     /// An array containing Group IDs and Group-owned story counts for the Epic's associated groups.
-    #[serde(rename = "associated_groups")]
+    #[serde(rename = "associated_groups", default, deserialize_with = "deserialize_null_vector")]
     pub associated_groups: Vec<models::EpicAssociatedGroup>,
     /// The IDs of Projects related to this Epic.
-    #[serde(rename = "project_ids")]
+    #[serde(rename = "project_ids", default, deserialize_with = "deserialize_null_vector")]
     pub project_ids: Vec<i64>,
     /// The number of stories in this epic which are not associated with a project.
     #[serde(rename = "stories_without_projects")]
@@ -60,7 +60,7 @@ pub struct Epic {
     #[serde(rename = "completed_at", deserialize_with = "Option::deserialize")]
     pub completed_at: Option<String>,
     /// An array of IDs for Objectives to which this epic is related.
-    #[serde(rename = "objective_ids")]
+    #[serde(rename = "objective_ids", default, deserialize_with = "deserialize_null_vector")]
     pub objective_ids: Vec<i64>,
     /// The name of the Epic.
     #[serde(rename = "name")]
@@ -71,7 +71,7 @@ pub struct Epic {
     #[serde(rename = "completed")]
     pub completed: bool,
     /// A nested array of threaded comments.
-    #[serde(rename = "comments")]
+    #[serde(rename = "comments", default, deserialize_with = "deserialize_null_vector")]
     pub comments: Vec<models::ThreadedComment>,
     /// The URL of the associated productboard feature.
     #[serde(rename = "productboard_url", deserialize_with = "Option::deserialize")]
@@ -92,7 +92,7 @@ pub struct Epic {
     #[serde(rename = "epic_state_id")]
     pub epic_state_id: i64,
     /// An array of Label ids attached to the Epic.
-    #[serde(rename = "label_ids")]
+    #[serde(rename = "label_ids", default, deserialize_with = "deserialize_null_vector")]
     pub label_ids: Vec<i64>,
     /// A manual override for the time/date the Epic was started.
     #[serde(rename = "started_at_override", deserialize_with = "Option::deserialize")]
@@ -104,19 +104,19 @@ pub struct Epic {
     #[serde(rename = "updated_at", deserialize_with = "Option::deserialize")]
     pub updated_at: Option<String>,
     /// An array of Group IDs that have been mentioned in the Epic description.
-    #[serde(rename = "group_mention_ids")]
+    #[serde(rename = "group_mention_ids", default, deserialize_with = "deserialize_null_vector")]
     pub group_mention_ids: Vec<uuid::Uuid>,
     /// The ID of the associated productboard feature.
     #[serde(rename = "productboard_id", deserialize_with = "Option::deserialize")]
     pub productboard_id: Option<uuid::Uuid>,
     /// An array of UUIDs for any Members you want to add as Followers on this Epic.
-    #[serde(rename = "follower_ids")]
+    #[serde(rename = "follower_ids", default, deserialize_with = "deserialize_null_vector")]
     pub follower_ids: Vec<uuid::Uuid>,
     /// An array of UUIDS for Groups to which this Epic is related.
-    #[serde(rename = "group_ids")]
+    #[serde(rename = "group_ids", default, deserialize_with = "deserialize_null_vector")]
     pub group_ids: Vec<uuid::Uuid>,
     /// An array of UUIDs for any members you want to add as Owners on this new Epic.
-    #[serde(rename = "owner_ids")]
+    #[serde(rename = "owner_ids", default, deserialize_with = "deserialize_null_vector")]
     pub owner_ids: Vec<uuid::Uuid>,
     /// This field can be set to another unique ID. In the case that the Epic has been imported from another tool, the ID in the other tool can be indicated here.
     #[serde(rename = "external_id", deserialize_with = "Option::deserialize")]
@@ -191,5 +191,15 @@ impl Epic {
             created_at,
         }
     }
+}
+
+/// Custom deserializer to handle null values for vectors
+fn deserialize_null_vector<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    let opt = Option::deserialize(deserializer)?;
+    Ok(opt.unwrap_or_default())
 }
 
