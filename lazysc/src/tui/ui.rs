@@ -283,11 +283,10 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
             .direction(Direction::Vertical)
             .constraints([
                 Constraint::Length(3), // Title
-                Constraint::Length(2), // ID and type
-                Constraint::Length(2), // Status
-                Constraint::Length(2), // Estimate
-                Constraint::Length(3), // Owner section header
-                Constraint::Length(5), // Owners list
+                Constraint::Length(3), // ID
+                Constraint::Length(3), // Status
+                Constraint::Length(3), // Estimate
+                Constraint::Length(3), // Owners header
                 Constraint::Min(0),   // Description
             ])
             .split(area);
@@ -311,12 +310,12 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
             _ => "📋 Unknown",
         };
         
-        let id_type = Paragraph::new(format!("ID: {} | Type: {}", story.id, type_emoji))
+        let id_type = Paragraph::new(format!("{} | Type: {}", story.id, type_emoji))
             .style(Style::default().fg(colors.secondary))
             .block(Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(colors.border))
-                .title("Details")
+                .title("ID")
                 .border_type(BorderType::Rounded));
         f.render_widget(id_type, detail_chunks[1]);
         
@@ -330,7 +329,7 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
             "Not Started"
         };
         
-        let status = Paragraph::new(format!("Status: {} | Progress: {}", workflow_state, completed_status))
+        let status = Paragraph::new(format!("{} | Progress: {}", workflow_state, completed_status))
             .style(Style::default().fg(colors.feature_type))
             .block(Block::default()
                 .borders(Borders::ALL)
@@ -341,9 +340,9 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
         
         // Estimate
         let estimate_text = if let Some(estimate) = story.estimate {
-            format!("Estimate: {}", estimate)
+            format!("{} points", estimate)
         } else {
-            "Estimate: None".to_string()
+            "Unestimated".to_string()
         };
         
         let estimate = Paragraph::new(estimate_text)
@@ -355,36 +354,25 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
                 .border_type(BorderType::Rounded));
         f.render_widget(estimate, detail_chunks[3]);
         
-        // Owners section
-        let owners_header = Paragraph::new("Owners")
-            .style(Style::default().fg(colors.accent))
+        // Owners list with title in the block
+        let owners_content = if story.owner_ids.is_empty() {
+            "No owners assigned".to_string()
+        } else {
+            // Get owner names and format with bullets
+            story.owner_ids.iter()
+                .map(|id| format!("• {}", app.get_member_name(id)))
+                .collect::<Vec<String>>()
+                .join("\n")
+        };
+        
+        let owners_widget = Paragraph::new(owners_content)
+            .style(Style::default().fg(colors.text))
             .block(Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(colors.border))
+                .title("Owners")
                 .border_type(BorderType::Rounded));
-        f.render_widget(owners_header, detail_chunks[4]);
-        
-        // Owners list or placeholder
-        let owners_list = if story.owner_ids.is_empty() {
-            Paragraph::new("No owners assigned")
-                .style(Style::default().fg(colors.text))
-                .block(Block::default()
-                    .borders(Borders::ALL)
-                    .border_style(Style::default().fg(colors.border)))
-        } else {
-            // Get owner names and format with bullets
-            let owner_names = story.owner_ids.iter()
-                .map(|id| format!("• {}", app.get_member_name(id)))
-                .collect::<Vec<String>>()
-                .join("\n");
-            
-            Paragraph::new(owner_names)
-                .style(Style::default().fg(colors.text))
-                .block(Block::default()
-                    .borders(Borders::ALL)
-                    .border_style(Style::default().fg(colors.border)))
-        };
-        f.render_widget(owners_list, detail_chunks[5]);
+        f.render_widget(owners_widget, detail_chunks[4]);
         
         // Description
         let description = if let Some(ref desc) = story.description {
@@ -420,7 +408,7 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
             .wrap(Wrap { trim: true })
             .scroll((app.description_scroll as u16, 0));
         
-        f.render_widget(desc_widget, detail_chunks[6]);
+        f.render_widget(desc_widget, detail_chunks[5]);
     } else {
         // No story selected
         let no_selection = Paragraph::new("Select a story from the list to view details")
