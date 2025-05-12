@@ -1,11 +1,11 @@
 use crate::shortcut::ShortcutClient;
-use shortcut_api::models::{StorySlim, Member, WorkflowState};
-use std::collections::HashMap;
 use copypasta::{ClipboardContext, ClipboardProvider};
+use serde::{Deserialize, Serialize};
+use shortcut_api::models::{Member, StorySlim, WorkflowState};
+use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use serde::{Serialize, Deserialize};
 
 /// Application states
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,43 +51,43 @@ impl Default for AppConfig {
 pub struct App {
     /// Current application state
     pub state: AppState,
-    
+
     /// Shortcut client
     pub client: ShortcutClient,
-    
+
     /// Input for iteration ID
     pub iteration_input: String,
-    
+
     /// Stories fetched from an iteration
     pub stories: Vec<StorySlim>,
-    
+
     /// Current filter mode
     pub filter_mode: FilterMode,
-    
+
     /// Current user information
     pub current_user: Option<Member>,
-    
+
     /// Error message if any
     pub error: Option<String>,
-    
+
     /// Currently selected story index
     pub selected_story_idx: Option<usize>,
 
     /// Current iteration ID if loaded
     pub current_iteration_id: Option<i64>,
-    
+
     /// Map of member IDs to member info
     pub members: HashMap<uuid::Uuid, Member>,
-    
+
     /// Map of workflow state IDs to workflow state info
     pub workflow_states: HashMap<i64, WorkflowState>,
-    
+
     /// Status message
     pub status_message: Option<String>,
-    
+
     /// Color scheme (light or dark)
     pub color_scheme: ColorScheme,
-    
+
     /// Current scroll position for description
     pub description_scroll: usize,
 }
@@ -97,7 +97,7 @@ impl App {
     pub fn new(client: ShortcutClient) -> Self {
         // Try to load saved config
         let config = Self::load_config().unwrap_or_default();
-        
+
         let mut app = Self {
             state: AppState::Normal,
             client,
@@ -114,31 +114,34 @@ impl App {
             color_scheme: config.color_scheme,
             description_scroll: 0,
         };
-        
+
         // If we have a saved iteration ID, initialize the input field with it
         if let Some(id) = config.iteration_id {
             app.iteration_input = id.to_string();
         }
-        
+
         app
     }
-    
+
     /// Toggle between light and dark color schemes
     pub fn toggle_color_scheme(&mut self) {
         self.color_scheme = match self.color_scheme {
             ColorScheme::Dark => ColorScheme::Light,
             ColorScheme::Light => ColorScheme::Dark,
         };
-        
-        self.status_message = Some(format!("Switched to {} mode", match self.color_scheme {
-            ColorScheme::Dark => "dark",
-            ColorScheme::Light => "light",
-        }));
-        
+
+        self.status_message = Some(format!(
+            "Switched to {} mode",
+            match self.color_scheme {
+                ColorScheme::Dark => "dark",
+                ColorScheme::Light => "light",
+            }
+        ));
+
         // Save the updated config
         let _ = self.save_config();
     }
-    
+
     /// Get config directory path
     fn config_dir() -> PathBuf {
         let mut path = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
@@ -146,14 +149,14 @@ impl App {
         fs::create_dir_all(&path).ok();
         path
     }
-    
+
     /// Get config file path
     fn config_path() -> PathBuf {
         let mut path = Self::config_dir();
         path.push("config.json");
         path
     }
-    
+
     /// Load config from file
     pub fn load_config() -> Result<AppConfig, Box<dyn std::error::Error>> {
         let path = Self::config_path();
@@ -163,7 +166,7 @@ impl App {
         let config: AppConfig = serde_json::from_str(&contents)?;
         Ok(config)
     }
-    
+
     /// Save config to file
     pub fn save_config(&self) -> Result<(), Box<dyn std::error::Error>> {
         let config = AppConfig {
@@ -171,14 +174,14 @@ impl App {
             filter_mode: self.filter_mode,
             color_scheme: self.color_scheme,
         };
-        
+
         let path = Self::config_path();
         let contents = serde_json::to_string_pretty(&config)?;
         let mut file = fs::File::create(path)?;
         file.write_all(contents.as_bytes())?;
         Ok(())
     }
-    
+
     /// Load current user information
     pub async fn load_current_user(&mut self) {
         match self.client.get_current_member().await {
@@ -186,7 +189,7 @@ impl App {
                 // Store the current user ID so we can identify it in the full member list
                 let current_user_id = member_info.id;
                 let mention_name = member_info.mention_name.clone();
-                
+
                 // Create a minimal Member object with just what we need for filtering
                 // This allows us to function even if member list loading fails
                 let minimal_member = Member {
@@ -215,22 +218,22 @@ impl App {
                     created_at: None,
                     replaced_by: None,
                 };
-                
+
                 // Set current user directly from the API response
                 self.current_user = Some(minimal_member);
-                
+
                 // Try to load full member list but don't fail if it doesn't work
                 let _ = self.load_members().await;
-                
+
                 // Load workflow states
                 let _ = self.load_workflow_states().await;
-            },
+            }
             Err(e) => {
                 self.error = Some(format!("Error fetching current user: {}", e));
             }
         }
     }
-    
+
     /// Load all members
     pub async fn load_members(&mut self) {
         match self.client.list_members().await {
@@ -238,13 +241,13 @@ impl App {
                 for member in members {
                     self.members.insert(member.id, member);
                 }
-            },
+            }
             Err(e) => {
                 self.error = Some(format!("Error fetching members: {}", e));
             }
         }
     }
-    
+
     /// Load all workflow states
     pub async fn load_workflow_states(&mut self) {
         match self.client.list_workflows().await {
@@ -254,13 +257,13 @@ impl App {
                         self.workflow_states.insert(state.id, state);
                     }
                 }
-            },
+            }
             Err(e) => {
                 self.error = Some(format!("Error fetching workflows: {}", e));
             }
         }
     }
-    
+
     /// Fetch stories for the current iteration input
     pub async fn fetch_iteration_stories(&mut self) {
         // Clear previous errors and stories
@@ -268,7 +271,7 @@ impl App {
         self.stories.clear();
         self.selected_story_idx = None;
         self.status_message = None;
-        
+
         // Parse the iteration ID from input
         match self.iteration_input.parse::<i64>() {
             Ok(iteration_id) => {
@@ -276,7 +279,8 @@ impl App {
                 match self.client.get_iteration_stories(iteration_id).await {
                     Ok(stories) => {
                         if stories.is_empty() {
-                            self.error = Some(format!("No stories found for iteration {}", iteration_id));
+                            self.error =
+                                Some(format!("No stories found for iteration {}", iteration_id));
                         } else {
                             self.stories = stories;
                             // Select the first story by default
@@ -284,74 +288,79 @@ impl App {
                                 self.selected_story_idx = Some(0);
                             }
                         }
-                    },
+                    }
                     Err(e) => {
                         self.error = Some(format!("Error fetching stories: {}", e));
                     }
                 }
-                
+
                 // Save config with updated iteration ID
                 let _ = self.save_config();
-            },
+            }
             Err(_) => {
                 self.error = Some("Invalid iteration ID".to_string());
             }
         }
     }
-    
+
     /// Copy the selected story ID to clipboard
     pub fn copy_story_id_to_clipboard(&mut self) {
         if let Some(story) = self.selected_story() {
             let story_id = story.id.to_string();
-            
+
             // Try to copy to clipboard
             match ClipboardContext::new().and_then(|mut ctx| ctx.set_contents(story_id.clone())) {
                 Ok(_) => {
-                    self.status_message = Some(format!("Copied story ID {} to clipboard", story_id));
-                },
+                    self.status_message =
+                        Some(format!("Copied story ID {} to clipboard", story_id));
+                }
                 Err(e) => {
                     self.error = Some(format!("Failed to copy to clipboard: {}", e));
                 }
             }
         }
     }
-    
+
     /// Toggle filter mode between showing all stories and only stories owned by current user
     pub fn toggle_filter_mode(&mut self) {
         // Only toggle if we have a current user
         if self.current_user.is_none() && self.filter_mode == FilterMode::All {
-            self.status_message = Some("Cannot filter by owner - current user not identified".to_string());
+            self.status_message =
+                Some("Cannot filter by owner - current user not identified".to_string());
             return;
         }
-        
+
         match self.filter_mode {
             FilterMode::All => self.filter_mode = FilterMode::OwnerOnly,
             FilterMode::OwnerOnly => self.filter_mode = FilterMode::All,
         }
-        
+
         // Reset selection when filter changes
         if !self.filtered_stories().is_empty() {
             self.selected_story_idx = Some(0);
         } else {
             self.selected_story_idx = None;
         }
-        
+
         // Show a message about the current filter
         self.status_message = Some(match self.filter_mode {
             FilterMode::All => "Showing all stories".to_string(),
             FilterMode::OwnerOnly => {
                 if let Some(ref user) = self.current_user {
-                    format!("Showing only stories owned by {}", user.profile.mention_name)
+                    format!(
+                        "Showing only stories owned by {}",
+                        user.profile.mention_name
+                    )
                 } else {
                     "Showing all stories (user filter not available)".to_string()
                 }
             }
         });
-        
+
         // Save config with updated filter mode
         let _ = self.save_config();
     }
-    
+
     /// Get filtered stories based on current filter mode
     pub fn filtered_stories(&self) -> Vec<&StorySlim> {
         match self.filter_mode {
@@ -359,7 +368,8 @@ impl App {
             FilterMode::OwnerOnly => {
                 if let Some(ref user) = self.current_user {
                     // Filter to only stories owned by the current user
-                    self.stories.iter()
+                    self.stories
+                        .iter()
                         .filter(|story| story.owner_ids.contains(&user.id))
                         .collect()
                 } else {
@@ -369,27 +379,34 @@ impl App {
             }
         }
     }
-    
+
     /// Get the currently selected story
     pub fn selected_story(&self) -> Option<&StorySlim> {
         let filtered = self.filtered_stories();
-        self.selected_story_idx.and_then(|idx| filtered.get(idx).copied())
+        self.selected_story_idx
+            .and_then(|idx| filtered.get(idx).copied())
     }
-    
+
     /// Get member name by ID
     pub fn get_member_name(&self, id: &uuid::Uuid) -> String {
         // First try to get from the members map
         match self.members.get(id) {
             Some(member) => {
                 // Return the name or mention name, whichever is available
-                member.profile.name.clone()
+                member
+                    .profile
+                    .name
+                    .clone()
                     .unwrap_or_else(|| member.profile.mention_name.clone())
-            },
+            }
             None => {
                 // If we can't find the member in the members map, try the current user
                 if let Some(ref current_user) = self.current_user {
                     if current_user.id == *id {
-                        return current_user.profile.name.clone()
+                        return current_user
+                            .profile
+                            .name
+                            .clone()
                             .unwrap_or_else(|| current_user.profile.mention_name.clone());
                     }
                 }
@@ -397,26 +414,29 @@ impl App {
             }
         }
     }
-    
+
     /// Get workflow state name by ID
     pub fn get_workflow_state_name(&self, id: i64) -> String {
-        self.workflow_states.get(&id)
+        self.workflow_states
+            .get(&id)
             .map(|state| state.name.clone())
             .unwrap_or_else(|| format!("State ID: {}", id))
     }
-    
+
     /// Get workflow state color by ID
     pub fn get_workflow_state_color(&self, id: i64) -> Option<String> {
-        self.workflow_states.get(&id).and_then(|state| state.color.clone())
+        self.workflow_states
+            .get(&id)
+            .and_then(|state| state.color.clone())
     }
-    
+
     /// Select the next story in the list
     pub fn next_story(&mut self) {
         let filtered = self.filtered_stories();
         if filtered.is_empty() {
             return;
         }
-        
+
         if let Some(idx) = self.selected_story_idx {
             if idx < filtered.len() - 1 {
                 self.selected_story_idx = Some(idx + 1);
@@ -425,14 +445,14 @@ impl App {
             self.selected_story_idx = Some(0);
         }
     }
-    
+
     /// Select the previous story in the list
     pub fn prev_story(&mut self) {
         let filtered = self.filtered_stories();
         if filtered.is_empty() {
             return;
         }
-        
+
         if let Some(idx) = self.selected_story_idx {
             if idx > 0 {
                 self.selected_story_idx = Some(idx - 1);
@@ -441,7 +461,7 @@ impl App {
             self.selected_story_idx = Some(0);
         }
     }
-    
+
     /// Enter description scrolling mode
     pub fn enter_description_scrolling(&mut self) {
         if self.selected_story().is_some() {
@@ -449,20 +469,20 @@ impl App {
             self.description_scroll = 0;
         }
     }
-    
+
     /// Exit description scrolling mode
     pub fn exit_description_scrolling(&mut self) {
         self.state = AppState::Normal;
         self.description_scroll = 0;
     }
-    
+
     /// Scroll description down
     pub fn scroll_description_down(&mut self, amount: usize) {
         self.description_scroll = self.description_scroll.saturating_add(amount);
     }
-    
+
     /// Scroll description up
     pub fn scroll_description_up(&mut self, amount: usize) {
         self.description_scroll = self.description_scroll.saturating_sub(amount);
     }
-} 
+}

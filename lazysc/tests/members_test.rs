@@ -35,15 +35,24 @@ async fn test_member_loading() -> Result<(), Box<dyn Error>> {
     match client.list_members().await {
         Ok(members) => {
             println!("Successfully loaded {} members", members.len());
-            
+
             // Print first few members for inspection
             for (i, member) in members.iter().take(5).enumerate() {
-                let name = member.profile.name.as_ref().unwrap_or(&member.profile.mention_name);
-                println!("Member {}: {} ({})", i+1, name, member.profile.mention_name);
+                let name = member
+                    .profile
+                    .name
+                    .as_ref()
+                    .unwrap_or(&member.profile.mention_name);
+                println!(
+                    "Member {}: {} ({})",
+                    i + 1,
+                    name,
+                    member.profile.mention_name
+                );
                 println!("  ID: {}", member.id);
                 println!("  Role: {}", member.role);
                 println!("  State: {:?}", member.state);
-                
+
                 // Check if this is the current member
                 if let Some(ref current) = current_member {
                     if current.id == member.id {
@@ -51,15 +60,19 @@ async fn test_member_loading() -> Result<(), Box<dyn Error>> {
                     }
                 }
             }
-            
+
             // Look for disabled members and check if they're being included in the result
             let disabled_count = members.iter().filter(|m| m.disabled).count();
             println!("\nDisabled members: {}/{}", disabled_count, members.len());
-            
+
             if disabled_count > 0 {
                 println!("First few disabled members:");
                 for member in members.iter().filter(|m| m.disabled).take(3) {
-                    let name = member.profile.name.as_ref().unwrap_or(&member.profile.mention_name);
+                    let name = member
+                        .profile
+                        .name
+                        .as_ref()
+                        .unwrap_or(&member.profile.mention_name);
                     println!("- {} ({})", name, member.profile.mention_name);
                 }
             }
@@ -75,7 +88,10 @@ async fn test_member_loading() -> Result<(), Box<dyn Error>> {
     println!("\nFetching members without org parameter...");
     match client_no_org.list_members().await {
         Ok(members) => {
-            println!("Success - loaded {} members without org parameter", members.len());
+            println!(
+                "Success - loaded {} members without org parameter",
+                members.len()
+            );
         }
         Err(e) => {
             println!("Error fetching members without org parameter: {}", e);
@@ -89,7 +105,10 @@ async fn test_member_loading() -> Result<(), Box<dyn Error>> {
             println!("\nFetching members with org parameter ({})...", org_slug);
             match client_with_org.list_members().await {
                 Ok(members) => {
-                    println!("Success - loaded {} members with org parameter", members.len());
+                    println!(
+                        "Success - loaded {} members with org parameter",
+                        members.len()
+                    );
                 }
                 Err(e) => {
                     println!("Error fetching members with org parameter: {}", e);
@@ -102,4 +121,4 @@ async fn test_member_loading() -> Result<(), Box<dyn Error>> {
     }
 
     Ok(())
-} 
+}

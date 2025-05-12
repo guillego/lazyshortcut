@@ -15,7 +15,5 @@ url = { workspace = true }
 uuid = { workspace = true }
 thiserror = { workspace = true }
 dotenvy = { workspace = true }
-# Clipboard support
-copypasta = "0.8"
-# Configuration directory support
-dirs = "5.0"
+copypasta = { workspace = true }
+dirs = { workspace = true }
