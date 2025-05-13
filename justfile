@@ -41,6 +41,10 @@ clippy:
 format:
     cargo fmt --verbose --all
 
+# Install the lazysc binary
+install:
+    cargo install --path lazysc
+
 # Run tests
 test:
     cargo test 
