@@ -464,7 +464,7 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
 fn draw_shortcuts_legend(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
     let shortcuts = match app.state {
         AppState::Normal => {
-            "j/k: Navigate | f: Toggle Filter | i: Set Iteration | c: Copy ID | g: Branch Name | Enter: Scroll Desc | t: Toggle Theme | q: Quit"
+            "j/k: Navigate | f: Toggle Filter | i: Set Iteration | c: Copy ID | g: Branch Name | l: Open in Browser | Enter: Scroll Desc | t: Toggle Theme | q: Quit"
         }
         AppState::IterationInput => "Enter: Submit | Esc: Cancel",
         AppState::BranchNameInput => "Enter: Create Branch | Esc: Cancel",

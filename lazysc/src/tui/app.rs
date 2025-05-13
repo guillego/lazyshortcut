@@ -558,6 +558,35 @@ impl App {
         self.state = AppState::Normal;
     }
 
+    /// Open the selected story in the default browser
+    pub fn open_story_in_browser(&mut self) {
+        if let Some(story) = self.selected_story() {
+            // Format the Shortcut story URL
+            let story_url = format!("https://app.shortcut.com/impero/story/{}", story.id);
+            
+            // Command to open URL in default browser
+            let open_command = if cfg!(target_os = "windows") {
+                format!("start {}", story_url)
+            } else if cfg!(target_os = "macos") {
+                format!("open {}", story_url)
+            } else {
+                format!("xdg-open {}", story_url)
+            };
+            
+            // Try to open the URL
+            match self.execute_command(&open_command) {
+                Ok(_) => {
+                    self.status_message = Some(format!("Opened story {} in browser", story.id));
+                }
+                Err(e) => {
+                    self.error = Some(format!("Failed to open story in browser: {}", e));
+                }
+            }
+        } else {
+            self.error = Some("No story selected".to_string());
+        }
+    }
+
     /// Execute a shell command
     fn execute_command(&self, command: &str) -> Result<String, std::io::Error> {
         use std::process::Command;

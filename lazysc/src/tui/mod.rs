@@ -80,6 +80,7 @@ async fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::R
                             KeyCode::Char('c') => app.copy_story_id_to_clipboard(),
                             KeyCode::Char('g') => app.enter_branch_name_input(),
                             KeyCode::Char('t') => app.toggle_color_scheme(),
+                            KeyCode::Char('l') => app.open_story_in_browser(),
                             KeyCode::Enter => app.enter_description_scrolling(),
                             _ => {}
                         },
