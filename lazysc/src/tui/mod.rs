@@ -78,6 +78,7 @@ async fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::R
                             KeyCode::Char('k') | KeyCode::Up => app.prev_story(),
                             KeyCode::Char('f') => app.toggle_filter_mode(),
                             KeyCode::Char('c') => app.copy_story_id_to_clipboard(),
+                            KeyCode::Char('g') => app.enter_branch_name_input(),
                             KeyCode::Char('t') => app.toggle_color_scheme(),
                             KeyCode::Enter => app.enter_description_scrolling(),
                             _ => {}
@@ -98,6 +99,21 @@ async fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> io::R
                             }
                             KeyCode::Backspace => {
                                 app.iteration_input.pop();
+                            }
+                            _ => {}
+                        },
+                        AppState::BranchNameInput => match key.code {
+                            KeyCode::Enter => {
+                                app.create_git_branch();
+                            }
+                            KeyCode::Esc => {
+                                app.exit_branch_name_input();
+                            }
+                            KeyCode::Char(c) => {
+                                app.branch_name_input.push(c);
+                            }
+                            KeyCode::Backspace => {
+                                app.branch_name_input.pop();
                             }
                             _ => {}
                         },

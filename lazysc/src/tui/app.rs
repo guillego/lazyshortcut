@@ -13,6 +13,7 @@ pub enum AppState {
     Normal,
     IterationInput,
     ScrollingDescription,
+    BranchNameInput,
 }
 
 /// Filter modes for story display
@@ -58,6 +59,9 @@ pub struct App {
     /// Input for iteration ID
     pub iteration_input: String,
 
+    /// Branch name input for git branch creation
+    pub branch_name_input: String,
+
     /// Stories fetched from an iteration
     pub stories: Vec<StorySlim>,
 
@@ -102,6 +106,7 @@ impl App {
             state: AppState::Normal,
             client,
             iteration_input: String::new(),
+            branch_name_input: String::new(),
             stories: Vec::new(),
             filter_mode: config.filter_mode,
             current_user: None,
@@ -484,5 +489,96 @@ impl App {
     /// Scroll description up
     pub fn scroll_description_up(&mut self, amount: usize) {
         self.description_scroll = self.description_scroll.saturating_sub(amount);
+    }
+
+    /// Generate a branch name from a story title
+    fn generate_slug_from_title(title: &str) -> String {
+        // Remove special characters and replace spaces with dashes
+        let slug: String = title
+            .chars()
+            .filter(|c| c.is_alphanumeric() || c.is_whitespace())
+            .collect::<String>()
+            .to_lowercase()
+            .replace(' ', "-");
+        
+        // Limit to first 50 characters, but don't cut in the middle of a word
+        let mut shortened = slug;
+        if shortened.len() > 50 {
+            shortened = shortened.chars().take(50).collect();
+            if let Some(last_dash) = shortened.rfind('-') {
+                shortened.truncate(last_dash);
+            }
+        }
+        
+        shortened
+    }
+
+    /// Enter branch name input mode with a default branch name
+    pub fn enter_branch_name_input(&mut self) {
+        if let Some(story) = self.selected_story() {
+            // Get the user's mention name for the branch prefix
+            let user_name = match &self.current_user {
+                Some(user) => user.profile.mention_name.clone(),
+                None => "user".to_string(),
+            };
+
+            // Generate a slug from the story title
+            let title_slug = Self::generate_slug_from_title(&story.name);
+
+            // Format the branch name: <USER>/sc-<STORY_ID>/<SLUG>
+            self.branch_name_input = format!("{}/sc-{}/{}", user_name, story.id, title_slug);
+            
+            // Change state to branch name input
+            self.state = AppState::BranchNameInput;
+        }
+    }
+
+    /// Exit branch name input mode
+    pub fn exit_branch_name_input(&mut self) {
+        self.state = AppState::Normal;
+        self.branch_name_input.clear();
+    }
+
+    /// Create a git branch with the current branch name
+    pub fn create_git_branch(&mut self) {
+        // Execute the git branch command
+        let branch_name = self.branch_name_input.clone();
+        
+        // Try to create the branch
+        match self.execute_command(&format!("git checkout -b {}", branch_name)) {
+            Ok(_) => {
+                self.status_message = Some(format!("Created git branch '{}'", branch_name));
+            }
+            Err(e) => {
+                self.error = Some(format!("Failed to create git branch: {}", e));
+            }
+        }
+        
+        // Return to normal state
+        self.state = AppState::Normal;
+    }
+
+    /// Execute a shell command
+    fn execute_command(&self, command: &str) -> Result<String, std::io::Error> {
+        use std::process::Command;
+        
+        let output = if cfg!(target_os = "windows") {
+            Command::new("cmd")
+                .args(["/C", command])
+                .output()?
+        } else {
+            Command::new("sh")
+                .args(["-c", command])
+                .output()?
+        };
+
+        if output.status.success() {
+            Ok(String::from_utf8_lossy(&output.stdout).to_string())
+        } else {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                String::from_utf8_lossy(&output.stderr).to_string(),
+            ))
+        }
     }
 }

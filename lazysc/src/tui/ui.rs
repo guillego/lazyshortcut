@@ -171,6 +171,10 @@ fn draw_input_area(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
             format!("Enter iteration ID: {}", app.iteration_input),
             Style::default().fg(colors.accent),
         ),
+        AppState::BranchNameInput => (
+            format!("Enter branch name: {} (Enter to create, Esc to cancel)", app.branch_name_input),
+            Style::default().fg(colors.accent),
+        ),
         AppState::ScrollingDescription => (
             "Description Scroll Mode | [j/k] scroll down/up | [Esc] exit scroll mode".to_string(),
             Style::default().fg(colors.accent),
@@ -460,9 +464,10 @@ fn draw_story_details(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors
 fn draw_shortcuts_legend(f: &mut Frame, app: &App, area: Rect, colors: &ThemeColors) {
     let shortcuts = match app.state {
         AppState::Normal => {
-            "j/k: Navigate | f: Toggle Filter | i: Set Iteration | c: Copy ID | Enter: Scroll Desc | t: Toggle Theme | q: Quit"
+            "j/k: Navigate | f: Toggle Filter | i: Set Iteration | c: Copy ID | g: Branch Name | Enter: Scroll Desc | t: Toggle Theme | q: Quit"
         }
         AppState::IterationInput => "Enter: Submit | Esc: Cancel",
+        AppState::BranchNameInput => "Enter: Create Branch | Esc: Cancel",
         AppState::ScrollingDescription => "j/k: Scroll Up/Down | Esc: Exit Scroll Mode",
     };
 
